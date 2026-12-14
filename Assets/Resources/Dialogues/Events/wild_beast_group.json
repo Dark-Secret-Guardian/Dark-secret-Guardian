@@ -1,0 +1,34 @@
+{
+  "npcName": "枯萎的灵兽群",
+  "portraitPath": "",
+  "nodes": [
+    {
+      "nodeId": "n0",
+      "speaker": "",
+      "description": "野外林间空地上，三只小灵兽围着一具同伴的尸体呜咽。它们的绒毛暗淡干枯，显然已多日未进食。你走近时，它们警惕地退后，但其中一只虚弱地倒下了。",
+      "options": [
+        { "optionText": "捕获它们——养起来观赏", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 5, "stringValue": "" }, { "type": 1, "intValue": -8, "stringValue": "" }, { "type": 3, "intValue": -10, "stringValue": "" }, { "type": 2, "intValue": -5, "stringValue": "" } ] },
+        { "optionText": "留下食物和水后离开", "targetNodeId": "n2", "actions": [ { "type": 1, "intValue": 5, "stringValue": "" }, { "type": 3, "intValue": 5, "stringValue": "" }, { "type": 0, "intValue": -2, "stringValue": "" } ] },
+        { "optionText": "不管——弱肉强食是自然法则", "targetNodeId": "n3", "actions": [ { "type": 2, "intValue": -5, "stringValue": "" }, { "type": 3, "intValue": -3, "stringValue": "" } ] }
+      ]
+    },
+    {
+      "nodeId": "n1",
+      "speaker": "",
+      "description": "你抓住两只灵兽，它们拼命挣扎但体力不支。第三只拖着伤腿逃进林中，回头望了你一眼，那眼神里不是恐惧，而是……悲伤。手中的灵兽渐渐停止挣扎，体温在你掌心慢慢变凉。",
+      "options": []
+    },
+    {
+      "nodeId": "n2",
+      "speaker": "",
+      "description": "你放下随身的水和干粮，退后几步。灵兽们犹豫片刻，小心翼翼地靠近食物。倒下的那只勉强抬起头，舔了一口水，似乎恢复了一点力气。它们没有道谢，但也没再逃开。",
+      "options": []
+    },
+    {
+      "nodeId": "n3",
+      "speaker": "",
+      "description": "你绕过它们继续前行。身后传来灵兽越来越微弱的呜咽，最终归于沉寂。风从林间吹过，带着枯叶和某种说不清的……叹息。",
+      "options": []
+    }
+  ]
+}

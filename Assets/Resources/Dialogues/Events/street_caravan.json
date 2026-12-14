@@ -1,0 +1,43 @@
+{
+  "npcName": "灵晶商队",
+  "portraitPath": "",
+  "nodes": [
+    {
+      "nodeId": "n0",
+      "speaker": "",
+      "description": "一支满载灵晶的商队在街道上休息，领头人正招呼路人围观。他指着车上堆成小山的灵晶原石：\"刚从深山矿脉挖出来的，纯度极高！我们可以低价批量卖给你，转手就能大赚一笔！\"",
+      "options": [
+        { "optionText": "买下全部——机不可失", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 20, "stringValue": "" }, { "type": 1, "intValue": -15, "stringValue": "" }, { "type": 2, "intValue": -8, "stringValue": "" } ] },
+        { "optionText": "买一部分——稳健投资", "targetNodeId": "n2", "actions": [ { "type": 0, "intValue": 8, "stringValue": "" }, { "type": 1, "intValue": -4, "stringValue": "" } ] },
+        { "optionText": "询问灵晶来源", "targetNodeId": "n3", "actions": [] }
+      ]
+    },
+    {
+      "nodeId": "n1",
+      "speaker": "商队领头",
+      "description": "\"爽快！\"领头人拍着你的肩膀，\"这批货来自后山最深处的矿脉，那里的灵晶取之不尽！放心，我们挖完就走，不会留下什么痕迹的。\"他笑着数钱，身后的车队扬起一片尘土。",
+      "options": []
+    },
+    {
+      "nodeId": "n2",
+      "speaker": "商队领头",
+      "description": "\"也行，少量少量来。不过老实说，这批货的成色你看了就知道了——深矿出来的就是不一样。\"他挑了几块递给你，你感到灵晶温热的触感，但也有一丝说不清的……疲惫？",
+      "options": []
+    },
+    {
+      "nodeId": "n3",
+      "speaker": "商队领头",
+      "description": "领头人迟疑了一下：\"来源？就是后山啊，一片野地而已。你放心，我们手续齐全，镇长都批了的。\"他转移话题催促你成交，但你注意到他身后矿工的靴子上沾着暗红色的泥土——那是深层灵脉的颜色。",
+      "options": [
+        { "optionText": "还是买下全部", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 20, "stringValue": "" }, { "type": 1, "intValue": -15, "stringValue": "" }, { "type": 2, "intValue": -8, "stringValue": "" } ] },
+        { "optionText": "不买了", "targetNodeId": "n4", "actions": [ { "type": 2, "intValue": 3, "stringValue": "" } ] }
+      ]
+    },
+    {
+      "nodeId": "n4",
+      "speaker": "",
+      "description": "你转身离开。身后传来商队领头不满的嘟囔声，但你知道那暗红色的泥土意味着什么——深层灵脉正在被撕裂。",
+      "options": []
+    }
+  ]
+}

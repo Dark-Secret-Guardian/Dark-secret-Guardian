@@ -1,0 +1,34 @@
+{
+  "npcName": "镇长提案",
+  "portraitPath": "",
+  "nodes": [
+    {
+      "nodeId": "n0",
+      "speaker": "",
+      "description": "街道中央贴出一张告示，镇长提议在小镇郊区建造一座大型灵晶交易商场，以提振经济。告示旁聚集着议论纷纷的居民，镇长本人正在征集路人的意见。",
+      "options": [
+        { "optionText": "投赞成票——发展经济要紧", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 15, "stringValue": "" }, { "type": 1, "intValue": -10, "stringValue": "" }, { "type": 2, "intValue": -5, "stringValue": "" } ] },
+        { "optionText": "投反对票——保护郊外灵脉", "targetNodeId": "n2", "actions": [ { "type": 1, "intValue": 5, "stringValue": "" }, { "type": 3, "intValue": 5, "stringValue": "" }, { "type": 0, "intValue": -3, "stringValue": "" } ] },
+        { "optionText": "弃权——不关我的事", "targetNodeId": "n3", "actions": [ { "type": 2, "intValue": -3, "stringValue": "" } ] }
+      ]
+    },
+    {
+      "nodeId": "n1",
+      "speaker": "镇长",
+      "description": "镇长喜笑颜开：\"太好了！有旅人的支持，这商场一定能建起来！到时候灵晶交易量翻倍，咱小镇的繁荣指日可待！\"他匆忙离去安排施工，身后几位采灵人窃窃私语，似乎在盘算着新的开采点。",
+      "options": []
+    },
+    {
+      "nodeId": "n2",
+      "speaker": "镇长",
+      "description": "镇长脸色一沉：\"反对？你知道这意味着多少就业机会泡汤吗？不过……罢了，你是外人，也许确实看到了我们看不到的东西。\"他收起告示，但眼神中带着不甘。",
+      "options": []
+    },
+    {
+      "nodeId": "n3",
+      "speaker": "",
+      "description": "你转身离开。身后传来镇长的叹息和居民们的争执声。无论你投什么，这个世界都会按自己的方式运转——或者说，崩坏。",
+      "options": []
+    }
+  ]
+}

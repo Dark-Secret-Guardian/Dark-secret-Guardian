@@ -1,0 +1,37 @@
+{
+  "npcName": "采矿许可证",
+  "portraitPath": "",
+  "nodes": [
+    {
+      "nodeId": "n0",
+      "speaker": "",
+      "description": "交易所柜台旁，一位自称镇长秘书的年轻人拦住你，递上一份文件：\"镇长签发了新的采矿许可证，持证人可以在后山灵脉源头附近开采灵晶。你是旅人，给你一份优先权，签了就是你的了。\"",
+      "options": [
+        { "optionText": "签下许可证——这是权利", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 12, "stringValue": "" }, { "type": 1, "intValue": -12, "stringValue": "" }, { "type": 3, "intValue": -5, "stringValue": "" } ] },
+        { "optionText": "拒绝签字——灵脉源头不该碰", "targetNodeId": "n2", "actions": [ { "type": 1, "intValue": 8, "stringValue": "" }, { "type": 3, "intValue": 8, "stringValue": "" }, { "type": 2, "intValue": 3, "stringValue": "" } ] },
+        { "optionText": "要求看许可证细则", "targetNodeId": "n3", "actions": [] }
+      ]
+    },
+    {
+      "nodeId": "n1",
+      "speaker": "秘书",
+      "description": "秘书满意地收回文件：\"明智的选择！有了这个，你就是有矿的人了。开采去吧，后山的灵晶够你挖一辈子。\"他递给你一枚铜质徽章作为凭证，但徽章触手冰凉，像是从死去的矿石中提炼的。",
+      "options": []
+    },
+    {
+      "nodeId": "n2",
+      "speaker": "秘书",
+      "description": "秘书面色不悦：\"你知道多少人排队等这份许可证吗？你放弃的话，下一个排队的人可不会犹豫。\"他收起文件，但你注意到他的手微微颤抖——像是愤怒，又像是松了一口气。",
+      "options": []
+    },
+    {
+      "nodeId": "n3",
+      "speaker": "",
+      "description": "你接过文件细看。末尾有一行小字：\"持证人承担开采区域一切生态后果，镇政府概不负责。\"你抬头看向秘书，他正微笑着等你签字，笔已经递到面前。",
+      "options": [
+        { "optionText": "还是签了——后果以后再说", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 12, "stringValue": "" }, { "type": 1, "intValue": -12, "stringValue": "" }, { "type": 3, "intValue": -5, "stringValue": "" } ] },
+        { "optionText": "撕掉文件", "targetNodeId": "n2", "actions": [ { "type": 1, "intValue": 8, "stringValue": "" }, { "type": 3, "intValue": 8, "stringValue": "" }, { "type": 2, "intValue": 3, "stringValue": "" } ] }
+      ]
+    }
+  ]
+}

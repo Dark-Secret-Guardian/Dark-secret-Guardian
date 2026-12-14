@@ -1,0 +1,37 @@
+{
+  "npcName": "神秘老者",
+  "portraitPath": "",
+  "nodes": [
+    {
+      "nodeId": "n0",
+      "speaker": "",
+      "description": "交易所门口，一个佝偻的老者拦住你，手里捧着一颗发着暗红光芒的灵晶。他低声说：\"这可是深层灵脉的精华，能让你功力大增。想要吗？只要帮我做一件小事。\"",
+      "options": [
+        { "optionText": "接受灵晶——听起来很划算", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 10, "stringValue": "" }, { "type": 1, "intValue": -8, "stringValue": "" }, { "type": 2, "intValue": -5, "stringValue": "" } ] },
+        { "optionText": "拒绝——天上不会掉馅饼", "targetNodeId": "n2", "actions": [ { "type": 2, "intValue": 5, "stringValue": "" }, { "type": 3, "intValue": 3, "stringValue": "" } ] },
+        { "optionText": "问他要做什么事", "targetNodeId": "n3", "actions": [] }
+      ]
+    },
+    {
+      "nodeId": "n1",
+      "speaker": "神秘老者",
+      "description": "老者嘿嘿一笑，将灵晶塞进你手中：\"好眼光！小事而已——帮我把这封信送到后山矿坑的监工那里。放心，不会让你做坏事的。\"你感到灵晶中涌动的力量，却也隐约有一丝不安。",
+      "options": []
+    },
+    {
+      "nodeId": "n2",
+      "speaker": "神秘老者",
+      "description": "老者脸色微变，随即恢复笑容：\"啧，年轻人太谨慎了。也罢，这东西总会有人要的。\"他收起灵晶，蹒跚走进交易所的阴影中，身影很快消失。",
+      "options": []
+    },
+    {
+      "nodeId": "n3",
+      "speaker": "神秘老者",
+      "description": "老者压低声音：\"只是送一封信而已。信里写的是……嗯，一些矿坑扩展的建议。对你来说不费吹灰之力，对吧？\"他的眼神闪烁，手指不自觉地摩挲着灵晶。你注意到他袖口沾着泥土和暗红色的灵脉碎屑。",
+      "options": [
+        { "optionText": "答应他——送封信而已", "targetNodeId": "n1", "actions": [ { "type": 0, "intValue": 10, "stringValue": "" }, { "type": 1, "intValue": -8, "stringValue": "" }, { "type": 2, "intValue": -5, "stringValue": "" } ] },
+        { "optionText": "拒绝——这不是简单的信", "targetNodeId": "n2", "actions": [ { "type": 2, "intValue": 5, "stringValue": "" }, { "type": 3, "intValue": 3, "stringValue": "" } ] }
+      ]
+    }
+  ]
+}

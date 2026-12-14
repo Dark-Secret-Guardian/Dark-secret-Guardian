@@ -1,0 +1,6 @@
+# GitHub Pages 只发布 WebGL 运行文件。
+exclude:
+  - Assets
+  - Packages
+  - ProjectSettings
+  - README.md

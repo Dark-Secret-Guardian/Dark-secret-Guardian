@@ -2,6 +2,7 @@
 <html lang="en-us">
   <head>
     <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>Tuanjie WebGL Player | Aesheria</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
@@ -61,7 +62,7 @@
       var buildUrl = "Build";
       var loaderUrl = buildUrl + "/WebGLbuilding.loader.js";
       var config = {
-        dataUrl: buildUrl + "/WebGLbuilding.data",
+        dataUrl: buildUrl + "/WebGLbuilding.data?rev=offline1",
         frameworkUrl: buildUrl + "/WebGLbuilding.framework.js",
         codeUrl: buildUrl + "/WebGLbuilding.wasm",
         streamingAssetsUrl: "StreamingAssets",

@@ -26,12 +26,47 @@ public class PlayerMovement : MonoBehaviour
     // 走路动画参数
     private float walkTimer = 0f;
     private float walkInterval = 0.15f;  // 切换间隔（秒）
-    private bool isWalking = false;
 
-    void Start()
+    private Vector2? destination;
+    public bool Walking => destination.HasValue;
+    public void WalkTo(Vector2 point) { destination = point; }
+    public void Stop()
+    {
+        destination = null;
+        moveInput = Vector2.zero;
+        if (rb != null) rb.velocity = Vector2.zero;
+    }
+    void OnDisable() { Stop(); }
+
+    void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         sr = GetComponent<SpriteRenderer>();
+    }
+
+    static Sprite shadow;
+    public void AttachShadow()
+    {
+        if(!shadow)
+        {
+            var tex=new Texture2D(64,64,TextureFormat.RGBA32,false);
+            for(int y=0;y<64;y++)
+                for(int x=0;x<64;x++)
+                {
+                    float d=new Vector2(x-31.5f,y-31.5f).magnitude/32f;
+                    tex.SetPixel(x,y,new Color(.16f,.095f,.04f,.52f*(1-Mathf.SmoothStep(0,1,d))));
+                }
+            tex.Apply();
+            shadow=Sprite.Create(tex,new Rect(0,0,64,64),Vector2.one*.5f,64,0,SpriteMeshType.FullRect);
+        }
+        var shade=new GameObject("Footing").AddComponent<SpriteRenderer>();
+        shade.transform.SetParent(transform,false);
+        shade.sprite=shadow;
+        shade.sortingLayerID=sr.sortingLayerID;
+        shade.sortingOrder=sr.sortingOrder-1;
+        var bounds=spriteFront.bounds;
+        shade.transform.localPosition=new Vector3(0,bounds.min.y+.05f*bounds.size.y,0);
+        shade.transform.localScale=new Vector3(bounds.size.x,bounds.size.y*.23f,1);
     }
 
     void Update()
@@ -39,6 +74,12 @@ public class PlayerMovement : MonoBehaviour
         // 读取输入
         moveInput.x = Input.GetAxisRaw("Horizontal");
         moveInput.y = Input.GetAxisRaw("Vertical");
+        if (moveInput.sqrMagnitude > 0) destination = null;
+        if (destination.HasValue)
+        {
+            moveInput = destination.Value - rb.position;
+            if (moveInput.magnitude < 0.12f) Stop();
+        }
         moveInput = moveInput.normalized;
 
         // 更新方向图
@@ -48,6 +89,12 @@ public class PlayerMovement : MonoBehaviour
     void FixedUpdate()
     {
         rb.velocity = moveInput * moveSpeed;
+        var cam = Camera.main;
+        if (cam == null) return;
+        var pos = cam.WorldToViewportPoint(transform.position);
+        float x = Mathf.Clamp(pos.x, .05f, .95f);
+        float y = Mathf.Clamp(pos.y, .135f, .78f);
+        if (x != pos.x || y != pos.y) rb.position = cam.ViewportToWorldPoint(new Vector3(x,y,pos.z));
     }
 
     /// <summary>

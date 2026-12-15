@@ -25,7 +25,6 @@ public static class TMPFontHelper
         _font.atlasPopulationMode = AtlasPopulationMode.Dynamic;
         _font.isMultiAtlasTexturesEnabled = true;
 
-        Debug.Log($"[TMPFontHelper] 字体已加载: {_font.name}, atlas={_font.atlasTexture.width}x{_font.atlasTexture.height}, mode={_font.atlasPopulationMode}");
         return _font;
     }
 }

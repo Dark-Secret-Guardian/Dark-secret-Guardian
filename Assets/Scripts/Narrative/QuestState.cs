@@ -9,6 +9,8 @@ public static class QuestState
 {
     private static readonly HashSet<string> _flags = new HashSet<string>();
 
+    public static string[] Snapshot() => new List<string>(_flags).ToArray();
+
     /// <summary>
     /// 设置任务标志
     /// </summary>

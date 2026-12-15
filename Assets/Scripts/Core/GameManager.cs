@@ -29,63 +29,31 @@ public class GameManager : MonoBehaviour
     public event Action OnValuesChanged;            // 数值变化时触发，供 UI 刷新监听
     public event Action<int> OnEcologyThresholdCrossed; // 生态值跨越阈值时触发，供 NPC 反应监听
 
-    // ========== 内部状态 ==========
-    private int lastEcologyLevel;                   // 上一帧的生态等级，用于检测阈值跨越
+    public static GameManager Instance { get; private set; }
+    public bool Collapsed => prosperity <= 0 || ecology <= 0 || awakening <= 0 || guardianship <= 0;
 
-    // 生态等级枚举：5 个阶段，从健康到死亡
-    private enum EcologyLevel { Healthy, Warning, Crisis, Collapse, Dead }
-
-    // 预定义的玩家行动（快捷键触发）
-    private PlayerAction mineAction;      // 开采灵脉行动
-    private PlayerAction restoreAction;   // 修复灵脉行动
-
-    /// <summary>
-    /// Awake：确保 GameManager 跨场景不被销毁
-    /// </summary>
     void Awake()
     {
+        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+        Instance = this;
         DontDestroyOnLoad(gameObject);
+        ResetJourney();
     }
 
-    /// <summary>
-    /// Start：初始化四维数值、创建行动对象、初始化战斗属性
-    /// </summary>
     void Start()
     {
-        // 初始数值设定：四维均不为0，任意一个归零则触发结局
-        prosperity = 50;
-        ecology = 75;
-        awakening = 10;
-        guardianship = 10;
-        lastEcologyLevel = GetEcologyLevel(ecology);
-
-        // 创建两个可用行动
-        mineAction = new PlayerAction("开采新灵脉点", 15, -10, 5, 0);
-        restoreAction = new PlayerAction("修复灵脉网络", -10, 20, 15, 10);
-
-        // 根据角色属性初始化战斗数值
-        InitializePlayerCombatant();
-
-        // 初始化四维数值 HUD
-        StatsHUDUI.EnsureExists();
-
-        // 初始化 AI DM 管理器
-        AIDMManager.EnsureExists();
+        if (Instance == this) gameObject.AddComponent<DialogueUI>();
     }
 
-    /// <summary>
-    /// Update：监听快捷键
-    /// 数字键1/2：执行预设行动
-    /// F5：触发结局
-    /// </summary>
-    void Update()
+    public void ResetJourney()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1))
-            TakeAction(mineAction);
-        if (Input.GetKeyDown(KeyCode.Alpha2))
-            TakeAction(restoreAction);
-        if (Input.GetKeyDown(KeyCode.F5))
-            TriggerEnding();
+        QuestState.ClearAll();
+        prosperity = 50;
+        ecology = 75;
+        awakening = guardianship = 10;
+        spiritCrystals = 20;
+        InitializeCharacterAttributes(new CharacterAttributes(10, 10, 10, 10, 10, 10));
+        RefreshUI();
     }
 
     /// <summary>
@@ -136,7 +104,7 @@ public class GameManager : MonoBehaviour
         OnValuesChanged?.Invoke();
 
         // 任意一维归零 → 触发结局
-        if (prosperity <= 0 || ecology <= 0 || awakening <= 0 || guardianship <= 0)
+        if (Collapsed)
         {
             TriggerEnding();
         }
@@ -150,6 +118,8 @@ public class GameManager : MonoBehaviour
         spiritCrystals = Mathf.Max(0, spiritCrystals + amount);
         OnValuesChanged?.Invoke();
     }
+
+    /// <summary>
     /// 4=繁荣期, 3=警示期, 2=危机期, 1=崩塌期, 0=死寂期
     /// </summary>
     private int GetEcologyLevel(int value)
@@ -179,34 +149,6 @@ public class GameManager : MonoBehaviour
     public void RefreshUI()
     {
         OnValuesChanged?.Invoke();
-    }
-
-    /// <summary>
-    /// 保存游戏：将四维数值和角色属性序列化为 JSON，存入 PlayerPrefs
-    /// </summary>
-    public void SaveGame()
-    {
-        SaveData data = new SaveData(this, characterAttributes);
-        string json = JsonUtility.ToJson(data);
-        PlayerPrefs.SetString("SaveData", json);
-        PlayerPrefs.Save();
-    }
-
-    /// <summary>
-    /// 加载游戏：从 PlayerPrefs 读取 JSON，反序列化并应用到当前状态
-    /// </summary>
-    public void LoadGame()
-    {
-        if (PlayerPrefs.HasKey("SaveData"))
-        {
-            string json = PlayerPrefs.GetString("SaveData");
-            SaveData data = JsonUtility.FromJson<SaveData>(json);
-            data.ApplyTo(this);
-        }
-        else
-        {
-            Debug.LogWarning("没有找到存档");
-        }
     }
 
     /// <summary>
@@ -342,14 +284,6 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void TriggerEnding()
     {
-        // 判定结局类型
-        var ending = EndingManager.DetermineEnding(this);
-        string title = EndingManager.GetEndingTitle(ending);
-        string description = EndingManager.GetEndingDescription(ending, this);
-        Color bgColor = EndingManager.GetEndingColor(ending);
-
-        // 显示结局 UI（纯代码单例，自动创建）
-        EndingUI.EnsureExists();
-        EndingUI.Instance?.ShowEnding(title, description, bgColor);
+        DialogueUI.Instance?.End(EndingManager.DetermineEnding(this));
     }
 }

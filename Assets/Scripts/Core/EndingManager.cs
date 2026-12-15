@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// 结局管理器 —— 静态工具类，根据四维数值判定结局类型
 /// 
-/// 结局优先级：
+/// 先判断崩塌与章节表决。没有表决记录时，沿用以下数值判定。
 /// 1. 崩塌结局（任意一维归零）—— 最高优先级
 /// 2. 均衡共生：觉醒≥85 且 守护≥70
 /// 3. 繁荣之囚：繁荣≥80 且 生态≤30
@@ -27,6 +27,14 @@ public class EndingManager : MonoBehaviour
         {
             return EndingType.ZeroCollapse;
         }
+
+        // 泉水议决先结算代价。回水轮需要有能力维持它的居民与足够的水。
+        if (QuestState.HasFlag("wheel"))
+            return gm.prosperity >= 30 && gm.ecology >= 40 && gm.awakening >= 45 && gm.guardianship >= 30
+                ? EndingType.BalancedSymbiosis : EndingType.Unfinished;
+        if (QuestState.HasFlag("close")) return EndingType.RebirthFromZero;
+        if (QuestState.HasFlag("lease"))
+            return gm.prosperity >= 70 && gm.ecology <= 50 ? EndingType.ProsperityPrison : EndingType.Unfinished;
 
         // 均衡共生（最佳结局）
         if (gm.awakening >= 85 && gm.guardianship >= 70)

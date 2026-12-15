@@ -17,6 +17,7 @@ public partial class DialogueUI
     Spot pending;
     string encounter;
     Material landscape;
+    float paintingAspect;
     readonly List<RectTransform> drift = new List<RectTransform>();
     bool Dry => gm.ecology <= 55;
     string NextStop => Scene==GoalScene ? Goal : Scene=="Street" ? GoalScene : "Street";
@@ -43,11 +44,15 @@ public partial class DialogueUI
         encounter=FindObjectOfType<RandomEventTrigger>()?.Choose();
         if(landscape) Destroy(landscape);
         var bg=FindObjectOfType<BackgroundAutoFit>();
+        paintingAspect=W/H;
+        if(!bg || !bg.TryGetComponent<SpriteRenderer>(out var painting) || !painting.sprite) return;
+        var size=painting.sprite.bounds.size;
+        paintingAspect=size.x/size.y;
         var shader=Resources.Load<Shader>("SpringLight");
-        if(bg && shader && shader.isSupported)
+        if(shader && shader.isSupported)
         {
             landscape=new Material(shader);
-            bg.GetComponent<SpriteRenderer>().sharedMaterial=landscape;
+            painting.sharedMaterial=landscape;
         }
         Weather();
     }
@@ -107,26 +112,26 @@ public partial class DialogueUI
                 Scene=="Wilderness"? new Vector2(.11f,.76f):
                 id=="Tavern"?new Vector2(.09f,.49f):
                 id=="Exchange"?new Vector2(.91f,.49f):new Vector2(.5f,.252f);
-            Mark(id,"去"+PlaceName(id),pos.x,pos.y,()=>Travel(id,door.spawnPointId));
+            Mark(id,"去"+PlaceName(id),pos.x,pos.y,()=>Travel(id,door.spawnPointId),MapLabel.Symbol.Road);
         }
         var npc=FindObjectOfType<NpcDialogueTrigger>();
         switch(Scene)
         {
             case "Tavern":
-                Mark("red",Has("assembly")?"红袖 · 表决":"红袖",.29f,.48f,()=>Speak(npc));
-                Mark("cup","缺口碗",.51f,.74f,()=>Investigate("cup"));
-                Mark("cask",Dry?"停酿的酒桶":"酒桶",.763f,.478f,()=>Investigate("cask"));break;
+                Mark("red",Has("assembly")?"红袖·表决":"红袖",.29f,.48f,()=>Speak(npc),MapLabel.Symbol.Talk);
+                MarkObject("cup","缺口碗",.513f,.784f,()=>Investigate("cup"));
+                MarkObject("cask",Dry?"停酿的酒桶":"酒桶",.74f,.545f,()=>Investigate("cask"));break;
             case "Street":
-                Mark("well",Goal=="well"&&Has("well")?"召集镇民":"旧井",.56f,.69f,()=>Investigate("well"));break;
+                MarkObject("well",Goal=="well"&&Has("well")?"召集镇民":"旧井",.635f,.45f,()=>Investigate("well"));break;
             case "Wilderness":
-                Mark("tree","青檀",.615f,.42f,()=>Speak(npc));
+                Mark("tree","青檀",.615f,.42f,()=>Speak(npc),MapLabel.Symbol.Talk);
                 Mark("mine","北坡矿井",.26f,.37f,()=>Investigate("mine"));break;
             case "Exchange":
-                Mark("dealer","墨衡",.52f,.47f,()=>Speak(npc));
-                Mark("book","水账",.235f,.59f,()=>Investigate("book"));break;
+                Mark("dealer","墨衡",.52f,.47f,()=>Speak(npc),MapLabel.Symbol.Talk);
+                MarkObject("book","水账",.25f,.619f,()=>Investigate("book"));break;
         }
         if(encounter!=null && !Has(encounter))
-            Mark("event","偶遇",Scene=="Street"?.3f:.8f,.62f,()=>Encounter(encounter));
+            Mark("event","偶遇",Scene=="Street"?.3f:.8f,.62f,()=>Encounter(encounter),MapLabel.Symbol.Encounter);
     }
 
     Vector2 Ground(float x,float y)
@@ -135,19 +140,24 @@ public partial class DialogueUI
         return cam.ViewportToWorldPoint(new Vector3(x,1-y,-cam.transform.position.z));
     }
 
-    void Mark(string id,string text,float x,float y,Action visit)
+    // 以原画上的物件位置为准，按 BackgroundAutoFit 的居中裁切计算屏幕坐标。
+    void MarkObject(string id,string text,float u,float v,Action visit)
     {
-        bool main=id==NextStop;
-        float w=66+text.Length*23;
+        float ratio=paintingAspect/(W/H);
+        float x=.5f+(u-.5f)*Mathf.Max(1,ratio);
+        float y=.5f+(v-.5f)*Mathf.Max(1,1/ratio)-54/H;
+        Mark(id,text,Mathf.Clamp(x,.1f,.9f),Mathf.Clamp(y,.23f,.775f),visit);
+    }
+
+    void Mark(string id,string text,float x,float y,Action visit,MapLabel.Symbol symbol=MapLabel.Symbol.Inspect)
+    {
         var spot=new Spot {destination=Ground(x,Mathf.Min(.84f,y+.115f)),visit=visit};
         spots.Add(spot);
-        var b=ButtonAt(page,"spot:"+id,text,x*W-w/2,y*H-24,w,48,()=>{
+        spot.marker=MapLabel.Create(page,id,text,new Vector2(x*W,y*H),symbol,id==NextStop,()=>{
             if(Busy) return;
             pending=spot;
             hero.WalkTo(spot.destination);
-        },main,22);
-        spot.marker=Diamond(b.transform,w/2,57,main?15:10,main?Gold:Pine).rectTransform;
-        Diamond(spot.marker,main?7.5f:5,main?7.5f:5,main?6:4,main?Pine:Paper);
+        });
     }
 
     void Explore()
@@ -174,7 +184,11 @@ public partial class DialogueUI
         {
             float distance=Vector2.Distance(hero.transform.position,spot.destination);
             if(distance<closest){near=spot;closest=distance;}
-            spot.marker.localScale=Vector3.one*(spot==pending?1.5f+.3f*Mathf.Sin(6*t):distance<1.65f?1.5f:1);
+            var tag=(RectTransform)spot.marker.parent;
+            bool hover=RectTransformUtility.RectangleContainsScreenPoint(tag,Input.mousePosition);
+            float scale=spot==pending ? 1.18f+.12f*Mathf.Sin(4*t) : distance<1.65f ? 1.14f : 1;
+            spot.marker.localScale=Vector3.one*scale;
+            tag.localScale=Vector3.MoveTowards(tag.localScale,Vector3.one*(hover?1.07f:1),Time.deltaTime);
         }
         if(near!=null && (Input.GetKeyDown(KeyCode.E) || (near==pending && closest<.23f)))
         {

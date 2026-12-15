@@ -152,7 +152,7 @@ public partial class DialogueUI : MonoBehaviour
         shortcuts.Add(()=>NewGame(saved!=null));
         var manual=SaveData.Read(Manual);
         if(manual!=null) ButtonAt(page,"manual","读取手动存档   "+manual.stamp,x,top+83,335,54,()=>Load(manual),false,20);
-        Label(page,"艾瑟瑞亚     /     旅人手记                                             0.2",x,H-86,590,44,18,Muted);
+        Label(page,"艾瑟瑞亚     /     旅人手记                                             "+Application.version,x,H-86,590,44,18,Muted);
         SoundButton(page,W-265,H-74);
         ButtonAt(page,"quit","退出",W-126,H-74,98,46,Quit,false,19);
     }

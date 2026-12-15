@@ -33,25 +33,24 @@ public class SceneTransitionManager : MonoBehaviour
         veil.SetActive(false);
     }
 
-    public void Travel(string scene, string spawn, Vector2? saved, System.Action ready)
+    public void Travel(string scene, string spawn, System.Action<PlayerMovement> ready)
     {
-        if (!Busy) StartCoroutine(Load(scene, spawn, saved, ready));
+        if (!Busy) StartCoroutine(Load(scene, spawn, ready));
     }
 
-    IEnumerator Load(string scene, string spawn, Vector2? saved, System.Action ready)
+    IEnumerator Load(string scene, string spawn, System.Action<PlayerMovement> ready)
     {
         Busy = true;
         fadeImage.gameObject.SetActive(true);
         yield return Fade(0, 1, .22f);
         yield return SceneManager.LoadSceneAsync(scene);
-        var hero = FindObjectOfType<PlayerMovement>();
+        var hero = GameObject.FindWithTag("Player").GetComponent<PlayerMovement>();
         hero.enabled = false;
         yield return null;
         foreach (var point in FindObjectsOfType<SceneSpawnPoint>())
             if (point.spawnPointId == spawn) hero.transform.position = point.transform.position;
-        if (saved.HasValue) hero.transform.position = saved.Value;
         Physics2D.SyncTransforms();
-        ready();
+        ready(hero);
         yield return Fade(1, 0, .28f);
         fadeImage.gameObject.SetActive(false);
         Busy = false;

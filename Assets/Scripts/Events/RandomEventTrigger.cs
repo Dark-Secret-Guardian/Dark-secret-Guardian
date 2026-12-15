@@ -8,12 +8,12 @@ public class RandomEventTrigger : MonoBehaviour
 {
     [SerializeField] private string[] eventPaths;
 
-    public string Choose()
+    public string Choose(QuestState progress)
     {
         var pool = new List<string>();
         if (eventPaths != null)
             foreach (var path in eventPaths)
-                if (!QuestState.HasFlag(path)) pool.Add(path);
+                if (!progress.HasFlag(path)) pool.Add(path);
         return pool.Count == 0 ? null : pool[Random.Range(0, pool.Count)];
     }
 }

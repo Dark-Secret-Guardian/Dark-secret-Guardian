@@ -22,6 +22,7 @@ public class PlayerMovement : MonoBehaviour
     private Rigidbody2D rb;
     private SpriteRenderer sr;
     private Vector2 moveInput;
+    private Vector2 steering;
 
     // 走路动画参数
     private float walkTimer = 0f;
@@ -29,11 +30,16 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector2? destination;
     public bool Walking => destination.HasValue;
-    public void WalkTo(Vector2 point) { destination = point; }
+    public void WalkTo(Vector2 point) { steering = Vector2.zero; destination = point; }
+    public void Steer(Vector2 direction)
+    {
+        steering = direction;
+        if (direction.sqrMagnitude > 0) destination = null;
+    }
     public void Stop()
     {
         destination = null;
-        moveInput = Vector2.zero;
+        steering = moveInput = Vector2.zero;
         if (rb != null) rb.velocity = Vector2.zero;
     }
     void OnDisable() { Stop(); }
@@ -71,10 +77,8 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
-        // 读取输入
-        moveInput.x = Input.GetAxisRaw("Horizontal");
-        moveInput.y = Input.GetAxisRaw("Vertical");
-        if (moveInput.sqrMagnitude > 0) destination = null;
+        // 本组件只执行移动指令，不直接轮询共享键盘。
+        moveInput = steering;
         if (destination.HasValue)
         {
             moveInput = destination.Value - rb.position;

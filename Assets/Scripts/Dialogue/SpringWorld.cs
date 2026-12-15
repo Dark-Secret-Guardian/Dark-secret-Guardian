@@ -33,15 +33,12 @@ public partial class DialogueUI
         }
     }
 
-    void BindScene()
+    void BindScene(PlayerMovement source,bool restoring)
     {
-        hero=FindObjectOfType<PlayerMovement>();
-        hero.transform.localScale=Vector3.one*.15f;
-        hero.AttachShadow();
-        hero.GetComponent<SpriteRenderer>().color=Hex("#FFF0D8");
+        actors=new PartyActors(gm.Session,source,restoring);
         var npc=FindObjectOfType<NpcDialogueTrigger>();
         if(npc && npc.TryGetComponent<SpriteRenderer>(out var icon)) icon.enabled=false;
-        encounter=FindObjectOfType<RandomEventTrigger>()?.Choose();
+        encounter=FindObjectOfType<RandomEventTrigger>()?.Choose(gm.World.quests);
         if(landscape) Destroy(landscape);
         var bg=FindObjectOfType<BackgroundAutoFit>();
         paintingAspect=W/H;
@@ -101,6 +98,8 @@ public partial class DialogueUI
         Label(goal,Objective(),24,49,396,43,23,Paper);
         var help=Box(page,27,H-81,524,52,A(Dark,.91f));
         Label(help.transform,"点击标记自动前往     /     WASD 移动     E 交互",20,0,490,52,20,Paper);
+        actors.BeginLayout();
+        PartyBar();
         var wallet=Box(page,W-369,H-83,144,54,A(Dark,.95f));
         Label(wallet.transform,"灵晶   "+gm.spiritCrystals,5,0,134,54,21,Gold,TextAlignmentOptions.Center);
         ButtonAt(page,"notes","旅人手记   J",W-215,H-83,188,54,()=>Notes());
@@ -132,6 +131,7 @@ public partial class DialogueUI
         }
         if(encounter!=null && !Has(encounter))
             Mark("event","偶遇",Scene=="Street"?.3f:.8f,.62f,()=>Encounter(encounter),MapLabel.Symbol.Encounter);
+        actors.FinishLayout();
     }
 
     Vector2 Ground(float x,float y)
@@ -153,6 +153,7 @@ public partial class DialogueUI
     {
         var spot=new Spot {destination=Ground(x,Mathf.Min(.84f,y+.115f)),visit=visit};
         spots.Add(spot);
+        actors.ReserveMarker(x,1-y);
         spot.marker=MapLabel.Create(page,id,text,new Vector2(x*W,y*H),symbol,id==NextStop,()=>{
             if(Busy) return;
             pending=spot;
@@ -162,7 +163,10 @@ public partial class DialogueUI
 
     void Explore()
     {
+        if(Input.GetKeyDown(KeyCode.T)){Party();return;}
+        if(Input.GetKeyDown(KeyCode.Tab) && gm.Session.Count>1){ Lead(gm.Session.Next());return; }
         if(Input.GetKeyDown(KeyCode.J)){Notes();return;}
+        UpdateLeaderMark();
         float t=Time.time;
         for(int i=0;i<drift.Count;i++)
         {
@@ -177,7 +181,9 @@ public partial class DialogueUI
             hero.WalkTo(Ground(Mathf.Clamp(Input.mousePosition.x/Screen.width,.06f,.94f),
                 Mathf.Clamp(1-Input.mousePosition.y/Screen.height,.23f,.85f)));
         }
-        if(Input.GetAxisRaw("Horizontal")!=0 || Input.GetAxisRaw("Vertical")!=0) pending=null;
+        var direction=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+        hero.Steer(direction);
+        if(direction.sqrMagnitude>0) pending=null;
         Spot near=null;
         float closest=1.65f;
         foreach(var spot in spots)

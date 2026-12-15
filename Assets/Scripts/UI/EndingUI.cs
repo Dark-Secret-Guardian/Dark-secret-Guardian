@@ -188,7 +188,7 @@ public class EndingUI : MonoBehaviour
     void RestartGame()
     {
         Time.timeScale = 1;
-        QuestState.ClearAll();
+        GameManager.Instance?.ResetJourney();
         SceneManager.LoadScene(0);
     }
 

@@ -23,21 +23,21 @@ public class EndingManager : MonoBehaviour
     public static EndingType DetermineEnding(GameManager gm)
     {
         // 最高优先级：任意一维归零 → 崩塌结局
-        if (gm.prosperity <= 0 || gm.ecology <= 0 || gm.awakening <= 0 || gm.guardianship <= 0)
+        if (gm.Collapsed)
         {
             return EndingType.ZeroCollapse;
         }
 
         // 泉水议决先结算代价。回水轮需要有能力维持它的居民与足够的水。
-        if (QuestState.HasFlag("wheel"))
-            return gm.prosperity >= 30 && gm.ecology >= 40 && gm.awakening >= 45 && gm.guardianship >= 30
+        if (gm.World.quests.HasFlag("wheel"))
+            return gm.prosperity >= 30 && gm.ecology >= 40 && gm.Session.TeamAwakening >= 45 && gm.Session.TeamGuardianship >= 30
                 ? EndingType.BalancedSymbiosis : EndingType.Unfinished;
-        if (QuestState.HasFlag("close")) return EndingType.RebirthFromZero;
-        if (QuestState.HasFlag("lease"))
+        if (gm.World.quests.HasFlag("close")) return EndingType.RebirthFromZero;
+        if (gm.World.quests.HasFlag("lease"))
             return gm.prosperity >= 70 && gm.ecology <= 50 ? EndingType.ProsperityPrison : EndingType.Unfinished;
 
         // 均衡共生（最佳结局）
-        if (gm.awakening >= 85 && gm.guardianship >= 70)
+        if (gm.Session.TeamAwakening >= 85 && gm.Session.TeamGuardianship >= 70)
             return EndingType.BalancedSymbiosis;
         // 繁荣之囚：过度开发导致生态崩溃
         else if (gm.prosperity >= 80 && gm.ecology <= 30)

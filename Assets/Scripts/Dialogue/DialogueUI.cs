@@ -10,15 +10,16 @@ using static Ink;
 public partial class DialogueUI : MonoBehaviour
 {
     public static DialogueUI Instance { get; private set; }
-    const string Auto = "Spring.v2.auto", Manual = "Spring.v2.manual";
-    enum Mode { Title, World, Story, Notes, Ending, Transit }
+    const string Auto = SaveData.Auto, Manual = SaveData.Manual;
+    enum Mode { Title, World, Story, Notes, Party, Ending, Transit }
     Mode mode;
     GameManager gm;
     Canvas canvas;
     RectTransform page;
-    PlayerMovement hero;
+    PartyActors actors;
+    PlayerMovement hero => actors?.Controlled;
     float W,H;
-    readonly List<string> log = new List<string>();
+    List<string> log => gm.World.journal;
     readonly List<Action> shortcuts = new List<Action>();
     Action redraw;
     Action escape;
@@ -26,8 +27,8 @@ public partial class DialogueUI : MonoBehaviour
     string Scene => SceneManager.GetActiveScene().name;
     bool Busy => SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.Busy;
     public bool IsDialogueActive() => mode!=Mode.World;
-    static bool Has(string id) => QuestState.HasFlag(id);
-    static void Flag(string id) => QuestState.SetFlag(id);
+    bool Has(string id) => gm.World.quests.HasFlag(id);
+    void Flag(string id) => gm.World.quests.SetFlag(id);
 
     AudioSource bell;
     bool sound;
@@ -82,7 +83,7 @@ public partial class DialogueUI : MonoBehaviour
     void Start()
     {
         Resize();
-        BindScene();
+        BindScene(GameObject.FindWithTag("Player").GetComponent<PlayerMovement>(),false);
         Title();
     }
     void Resize()
@@ -101,17 +102,13 @@ public partial class DialogueUI : MonoBehaviour
         shortcuts.Clear();
         spots.Clear();
         pending=null;
-        if(hero!=null)
-        {
-            hero.Stop();
-            hero.enabled=next==Mode.World;
-        }
+        actors?.SetInput(next==Mode.World);
         lastClick=Time.frameCount;
     }
 
     void Update()
     {
-        if (Busy || mode==Mode.Transit || hero==null) return;
+        if (Busy || mode==Mode.Transit || actors==null || hero==null) return;
         if (Mathf.Abs(Screen.width/canvas.scaleFactor-W)>.5f || Mathf.Abs(Screen.height/canvas.scaleFactor-H)>.5f)
         {
             Resize();
@@ -119,7 +116,7 @@ public partial class DialogueUI : MonoBehaviour
             return;
         }
         if (lastClick==Time.frameCount) return;
-        if (Input.GetKeyDown(KeyCode.Escape) || (mode==Mode.Notes && Input.GetKeyDown(KeyCode.J))) {escape?.Invoke();return;}
+        if (Input.GetKeyDown(KeyCode.Escape) || (mode==Mode.Party && Input.GetKeyDown(KeyCode.T)) || (mode==Mode.Notes && Input.GetKeyDown(KeyCode.J))) {escape?.Invoke();return;}
         if(mode==Mode.World) { Explore();return; }
         for(int i=0;i<shortcuts.Count;i++)
             if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)) ||
@@ -145,7 +142,7 @@ public partial class DialogueUI : MonoBehaviour
         {
             ButtonAt(page,"resume","继续旅程     ›",x,top,335,70,()=>Load(saved),true,26);
             shortcuts.Add(()=>Load(saved));
-            Label(page,PlaceName(saved.scene)+"    "+saved.stamp,x+355,top,310,70,20,Paper);
+            Label(page,PlaceName(saved.scene)+"   "+saved.journey.Count+" 人   "+saved.stamp,x+355,top,310,70,20,Paper);
             top+=84;
         }
         ButtonAt(page,"new","开始新旅程",x,top,335,70,()=>NewGame(saved!=null),saved==null,25);
@@ -176,19 +173,18 @@ public partial class DialogueUI : MonoBehaviour
         }
         Chime(1);
         gm.ResetJourney();
-        log.Clear();
         log.Add("红袖在酒馆里等我。她说，今天的第一桶水有股铁锈味。");
-        Travel("Tavern","Tavern_Start",null,()=>{
+        Travel("Tavern","Tavern_Start",false,()=>{
             Save(Auto);
             Story("红袖的口信","昨夜，山上的采灵井又多开了一口。今早，酒馆只接到了半桶泉水。\n\n“你来一趟吧。带上那只缺口的碗，我有样东西想给你看。”","tavern",Pick("去吧台见红袖",World));
         });
     }
 
-    void Travel(string scene,string spawn,Vector2? point=null,Action ready=null)
+    void Travel(string scene,string spawn,bool restoring=false,Action ready=null)
     {
         Begin(Mode.Transit,null);
-        SceneTransitionManager.Instance.Travel(scene,spawn,point,()=>{
-            BindScene();
+        SceneTransitionManager.Instance.Travel(scene,spawn,source=>{
+            BindScene(source,restoring);
             if(ready!=null) ready();
             else {World();Save(Auto);}
         });
@@ -196,14 +192,13 @@ public partial class DialogueUI : MonoBehaviour
     void Save(string slot)
     {
         if(gm.Collapsed || hero==null) return;
-        new SaveData(gm,gm.characterAttributes).Write(slot,hero.transform.position,log.ToArray());
+        actors.Capture();
+        SaveData.Write(slot,gm.Session,Scene);
     }
     void Load(SaveData save)
     {
-        save.ApplyTo(gm);
-        log.Clear();
-        log.AddRange(save.journal);
-        Travel(save.scene,null,new Vector2(save.x,save.y));
+        gm.Restore(save.journey);
+        Travel(save.scene,null,true);
     }
 
     void Notes(int offset=0,string message=null)
@@ -247,7 +242,7 @@ public partial class DialogueUI : MonoBehaviour
         Label(r,EndingManager.GetEndingTitle(ending),60,93,870,90,62,Paper);
         Box(r,63,201,858,1,Gold);
         Label(r,Epilogue(ending),64,214,850,202,27,Paper);
-        Label(r,$"繁荣  {gm.prosperity}      生态  {gm.ecology}      觉醒  {gm.awakening}      守护  {gm.guardianship}      证据  {Evidence}/3",64,445,850,52,23,Jade);
+        Label(r,$"繁荣  {gm.prosperity}     生态  {gm.ecology}     全队觉醒  {gm.Session.TeamAwakening}     全队守护  {gm.Session.TeamGuardianship}     证据  {Evidence}/3",64,445,850,52,23,Jade);
         var before=SaveData.Read(Auto);
         ButtonAt(r,"rewind","回到上次存档",64,539,268,64,()=>Load(before),true).interactable=before!=null;
         ButtonAt(r,"restart","再走一次",357,539,268,64,()=>NewGame(true));

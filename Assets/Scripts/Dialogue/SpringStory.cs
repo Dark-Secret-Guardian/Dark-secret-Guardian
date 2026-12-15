@@ -65,14 +65,14 @@ public partial class DialogueUI
 
     void Note(string line)
     {
-        log.Add(line);
+        gm.Actor.lastAction=line;
+        log.Add(gm.Session.Travelers.Count>1 ? gm.Actor.Name+"  /  "+line : line);
         if(log.Count>100) log.RemoveAt(0);
     }
     void Result(string name,string text,int p,int e,int a,int g,int crystals=0)
     {
         string delta=Change(p,e,a,g,crystals);
-        gm.AddSpiritCrystals(crystals);
-        gm.UpdateValues(p,e,a,g);
+        if(!gm.Apply(gm.Actor.Id,p,e,a,g,crystals)) return;
         if(gm.Collapsed)return;
         if(delta.Length==0) delta="数值已达上限";
         Note(name+"  ·  "+delta);
@@ -159,13 +159,12 @@ public partial class DialogueUI
             options.Add(Pick("出示三件证据，试算回水轮的分水方案    ·    造价 10 灵晶",()=>WaterPlan(4,2,4)));
         options.Add(Pick("先不表决，继续调查",World));
         Save(Auto);
-        Story("红袖  /  最后一杯水","“我把这碗水放在这里。明年这个时候，谁还能喝到它？”\n\n回水轮需要三件证据和 10 灵晶。已有 "+Evidence+"/3 件、"+gm.spiritCrystals+" 灵晶。表决前已自动存档。","tavern",options.ToArray());
+        Story("红袖  /  最后一杯水","“我把这碗水放在这里。明年这个时候，谁还能喝到它？”\n\n回水轮需要三件证据和 10 灵晶。证据 "+Evidence+"/3，"+gm.Actor.Name+" 持有 "+gm.spiritCrystals+" 灵晶。表决前已自动存档。","tavern",options.ToArray());
     }
     void Verdict(string plan,int p,int e,int a,int g)
     {
         Flag(plan);
-        if(plan=="wheel") gm.AddSpiritCrystals(-10);
-        gm.UpdateValues(p,e,a,g);
+        gm.Apply(gm.Actor.Id,p,e,a,g,plan=="wheel" ? -10 : 0);
         if(!gm.Collapsed)gm.TriggerEnding();
     }
 
@@ -257,10 +256,10 @@ public partial class DialogueUI
                         if(act.type==QuestAction.ActionType.SetQuestFlag)Flag(act.stringValue);
                     if(path=="Dialogues/tavern_keeper" && (target=="n4"||target=="n2b"))
                     { Flag("request");Note("红袖托我去野外疏通泉眼。穿过街道中央的城门就是后山。"); }
-                    if(target=="t3"){ Flag("paid");gm.AddSpiritCrystals(crystals);Note("领了酒馆的酬劳。矿井的契约在交易所，去找墨衡。"); }
+                    if(target=="t3"){ Flag("paid");Note("领了酒馆的酬劳。矿井的契约在交易所，去找墨衡。"); }
                     if(target=="n7" && Watered)Note("青檀的根须重新蓄起了水。回酒馆告诉红袖。");
                     if(effects.Length>0)Note(who+"  ·  "+opt.optionText+"   "+effects);
-                    gm.UpdateValues(p,e,a,g);
+                    gm.Apply(gm.Actor.Id,p,e,a,g,crystals);
                     if(gm.Collapsed)return;
                     Weather();
                 }

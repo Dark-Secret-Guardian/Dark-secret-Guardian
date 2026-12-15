@@ -11,26 +11,25 @@ using Aesheria.UI;         // UI 系统命名空间
 /// </summary>
 public class GameManager : MonoBehaviour
 {
-    // ========== 四维核心数值（0-100） ==========
-    [SerializeField] public int prosperity;   // 繁荣度：文明与经济的发展程度
-    [SerializeField] public int ecology;      // 生态值：灵脉与自然的健康状态
-    [SerializeField] public int awakening;    // 觉醒值：对灵脉本质的理解深度
-    [SerializeField] public int guardianship; // 守护值：对自然平衡的投入程度
-
-    // ========== 货币 ==========
-    [SerializeField] public int spiritCrystals = 20; // 灵晶：交易货币
-
-    // ========== 角色与战斗引用 ==========
-    public CharacterAttributes characterAttributes; // 玩家角色属性（D&D 5e 六项属性）
-    public Combatant playerCombatant;               // 玩家战斗单位（HP、AC、攻击等）
-    public CombatUI combatUI;                       // 战斗 UI 面板引用
+    public Journey Session { get; private set; }
+    public WorldState World => Session.world;
+    public Traveler Actor => Session.Active;
+    // 供当前章节和旧 UI 读取。角色数据只保存在成员上。
+    public int prosperity => World.prosperity;
+    public int ecology => World.ecology;
+    public int awakening => Actor.awakening;
+    public int guardianship => Actor.guardianship;
+    public int spiritCrystals => Actor.crystals;
+    public CharacterAttributes characterAttributes => Actor.attributes;
+    public Combatant playerCombatant => Actor.combatant;
+    public CombatUI combatUI;
 
     // ========== 事件系统 ==========
     public event Action OnValuesChanged;            // 数值变化时触发，供 UI 刷新监听
     public event Action<int> OnEcologyThresholdCrossed; // 生态值跨越阈值时触发，供 NPC 反应监听
 
     public static GameManager Instance { get; private set; }
-    public bool Collapsed => prosperity <= 0 || ecology <= 0 || awakening <= 0 || guardianship <= 0;
+    public bool Collapsed => Session.Collapsed;
 
     void Awake()
     {
@@ -45,78 +44,29 @@ public class GameManager : MonoBehaviour
         if (Instance == this) gameObject.AddComponent<DialogueUI>();
     }
 
-    public void ResetJourney()
+    public void ResetJourney() => Restore(Journey.Begin());
+
+    public void Restore(Journey session)
     {
-        QuestState.ClearAll();
-        prosperity = 50;
-        ecology = 75;
-        awakening = guardianship = 10;
-        spiritCrystals = 20;
-        InitializeCharacterAttributes(new CharacterAttributes(10, 10, 10, 10, 10, 10));
+        if (session == null || !session.Valid()) throw new ArgumentException("无效的队伍状态");
+        Session = session;
         RefreshUI();
     }
 
-    /// <summary>
-    /// 执行一个玩家行动，更新四维数值
-    /// </summary>
-    public void TakeAction(PlayerAction action)
+    public void TakeAction(PlayerAction action) =>
+        UpdateValues(action.deltaProsperity,action.deltaEcology,action.deltaAwakening,action.deltaGuardianship);
+
+    public void UpdateValues(int deltaP, int deltaE, int deltaA, int deltaG) =>
+        Apply(Actor.Id,deltaP,deltaE,deltaA,deltaG);
+
+    public bool Apply(string actorId,int p,int e,int a,int g,int crystals=0)
     {
-        UpdateValues(
-            action.deltaProsperity,
-            action.deltaEcology,
-            action.deltaAwakening,
-            action.deltaGuardianship
-        );
-    }
-
-    /// <summary>
-    /// 核心数值更新方法
-    /// 1. 更新四维数值（0-100 钳制）
-    /// 2. 检测生态等级变化，触发阈值事件
-    /// 3. 广播 OnValuesChanged 事件供 UI 刷新
-    /// </summary>
-    public void UpdateValues(int deltaP, int deltaE, int deltaA, int deltaG)
-    {
-        // 更新繁荣度（钳制到 0-100）
-        prosperity = Mathf.Clamp(prosperity + deltaP, 0, 100);
-
-        // 暂存新生态值，用于阈值检测
-        int newEcology = Mathf.Clamp(ecology + deltaE, 0, 100);
-
-        // 获取变化前后的生态等级
-        int oldLevel = GetEcologyLevel(ecology);
-        int newLevel = GetEcologyLevel(newEcology);
-
-        // 应用新生态值
-        ecology = newEcology;
-
-        // 更新觉醒值和守护值
-        awakening = Mathf.Clamp(awakening + deltaA, 0, 100);
-        guardianship = Mathf.Clamp(guardianship + deltaG, 0, 100);
-
-        // 生态等级发生变化时，触发阈值事件（供 NPC 反应系统监听）
-        if (oldLevel != newLevel)
-        {
-            OnEcologyThresholdCrossed?.Invoke(ecology);
-        }
-
-        // 广播数值变化事件，通知所有 UI 刷新
-        OnValuesChanged?.Invoke();
-
-        // 任意一维归零 → 触发结局
-        if (Collapsed)
-        {
-            TriggerEnding();
-        }
-    }
-
-    /// <summary>
-    /// 增减灵晶（交易货币）
-    /// </summary>
-    public void AddSpiritCrystals(int amount)
-    {
-        spiritCrystals = Mathf.Max(0, spiritCrystals + amount);
-        OnValuesChanged?.Invoke();
+        int previous = GetEcologyLevel(ecology);
+        if (!Session.Apply(actorId,p,e,a,g,crystals)) return false;
+        if (previous != GetEcologyLevel(ecology)) OnEcologyThresholdCrossed?.Invoke(ecology);
+        RefreshUI();
+        if (Collapsed) TriggerEnding();
+        return true;
     }
 
     /// <summary>
@@ -137,10 +87,8 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void InitializeCharacterAttributes(CharacterAttributes attrs)
     {
-        characterAttributes = attrs;
-        // 属性变化后需要重建战斗数值（HP、AC、攻击加值等）
-        InitializePlayerCombatant();
-        Debug.Log($"角色属性已设置: STR={attrs.strength} DEX={attrs.dexterity} CON={attrs.constitution} INT={attrs.intelligence} WIS={attrs.wisdom} CHA={attrs.charisma}");
+        Actor.SetAttributes(attrs);
+        RefreshUI();
     }
 
     /// <summary>
@@ -178,40 +126,6 @@ public class GameManager : MonoBehaviour
     // ========== 战斗系统 ==========
 
     /// <summary>
-    /// 根据角色属性初始化玩家战斗单位
-    /// D&D 5e 规则：
-    /// - HP = 10 + 体质调整值 × 2
-    /// - AC = 10 + 敏捷调整值
-    /// - 攻击加值 = 力量调整值 + 2
-    /// - 伤害骰 = 1d8+2（基础武器）
-    /// 如果角色属性尚未初始化，使用保底值
-    /// </summary>
-    void InitializePlayerCombatant()
-    {
-        // 获取属性调整值，如果属性未初始化则默认为 0
-        int strMod = characterAttributes != null ? characterAttributes.StrMod : 0;
-        int dexMod = characterAttributes != null ? characterAttributes.DexMod : 0;
-        int conMod = characterAttributes != null ? characterAttributes.ConMod : 0;
-
-        // 根据 D&D 5e 规则计算战斗属性，使用 Mathf.Max 保证最低值
-        int hp = Mathf.Max(10, 10 + conMod * 2);   // 生命值
-        int ac = Mathf.Max(10, 10 + dexMod);        // 护甲等级
-        int atkBonus = Mathf.Max(2, strMod + 2);    // 攻击加值
-        string dmgDice = "1d8+2";                    // 伤害骰
-
-        // 创建玩家战斗单位
-        playerCombatant = new Combatant
-        {
-            name = "玩家",
-            maxHp = hp,
-            currentHp = hp,
-            armorClass = ac,
-            attackBonus = atkBonus,
-            damageDice = dmgDice
-        };
-    }
-
-    /// <summary>
     /// 开始一场战斗
     /// 1. 确保玩家战斗属性已初始化
     /// 2. 创建 CombatManager 并初始化战斗
@@ -220,8 +134,8 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void StartBattleWith(EnemyData enemy)
     {
-        // 确保玩家战斗属性已初始化
-        if (playerCombatant == null) InitializePlayerCombatant();
+        var actorId = Actor.Id;
+        var session = Session;
 
         // 动态创建 CombatManager GameObject（战斗结束后自动销毁）
         GameObject cmObj = new GameObject("CombatManager");
@@ -230,7 +144,7 @@ public class GameManager : MonoBehaviour
 
         // 注册战斗结束回调：发放奖励并销毁 CombatManager
         cm.OnCombatEnd.AddListener(() => {
-            OnBattleEnd(cm.player.IsAlive);
+            if (session == Session && cm.player.IsAlive) Apply(actorId,0,5,10,15);
             Destroy(cmObj); // 防止内存泄漏
         });
 
@@ -246,23 +160,6 @@ public class GameManager : MonoBehaviour
                 combatUI.ShowCombat(cm);
             else
                 Debug.LogWarning("CombatUI not found - battle running without UI");
-        }
-    }
-
-    /// <summary>
-    /// 战斗结束回调
-    /// 胜利：生态值+5，觉醒+10，守护+15
-    /// 失败：暂无惩罚逻辑
-    /// </summary>
-    void OnBattleEnd(bool playerWon)
-    {
-        if (playerWon)
-        {
-            UpdateValues(0, 5, 10, 15);
-        }
-        else
-        {
-            // 战败暂无惩罚逻辑，可后续扩展
         }
     }
 

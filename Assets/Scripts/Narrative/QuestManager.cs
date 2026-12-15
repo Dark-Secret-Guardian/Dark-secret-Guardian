@@ -378,7 +378,7 @@ public class QuestManager : MonoBehaviour
 
             // 设置任务标志（内存中的静态字典，重启自动重置）
             case QuestAction.ActionType.SetQuestFlag:
-                QuestState.SetFlag(action.stringValue);
+                gm.World.quests.SetFlag(action.stringValue);
                 break;
         }
     }

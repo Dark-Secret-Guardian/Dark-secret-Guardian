@@ -1,112 +1,86 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
-/// <summary>
-/// 存档数据类 —— 可序列化为 JSON 保存到 PlayerPrefs
-/// 包含四维核心数值和角色六项属性
-/// </summary>
+/// <summary>整个旅程的快照。旧版只读，新版写入单独的槽位。</summary>
 [Serializable]
-public class SaveData
+public sealed class SaveData
 {
-    // ========== 四维核心数值 ==========
-    public int prosperity;    // 繁荣度
-    public int ecology;       // 生态值
-    public int awakening;    // 觉醒值
-    public int guardianship; // 守护值
-
-    // ========== 角色六项属性 ==========
-    public int strength;      // 力量
-    public int dexterity;     // 敏捷
-    public int constitution;  // 体质
-    public int intelligence;  // 智力
-    public int wisdom;        // 感知
-    public int charisma;      // 魅力
-
+    public const string Auto = "Spring.v3.auto";
+    public const string Manual = "Spring.v3.manual";
     public int version;
-    public string scene;
-    public float x, y;
-    public int crystals;
-    public string[] flags;
-    public string stamp;
-    public string[] journal;
+    public string scene, stamp;
+    public Journey journey;
 
     public static SaveData Read(string slot)
     {
-        if (!PlayerPrefs.HasKey(slot)) return null;
+        var result = Decode(PlayerPrefs.GetString(slot,""));
+        if (result != null || PlayerPrefs.HasKey(slot)) return result;
+        if (slot == Auto) return Decode(PlayerPrefs.GetString("Spring.v2.auto",""));
+        if (slot == Manual) return Decode(PlayerPrefs.GetString("Spring.v2.manual",""));
+        return null;
+    }
+
+    public static SaveData Decode(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
         try
         {
-            var s = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(slot));
-            if (s == null || s.version != 2 || s.flags == null || s.journal == null ||
-                !Application.CanStreamedLevelBeLoaded(s.scene) || !(Mathf.Abs(s.x) < 100 && Mathf.Abs(s.y) < 100) ||
-                s.crystals < 0 || Array.Exists(new[] {s.prosperity,s.ecology,s.awakening,s.guardianship}, v => v < 1 || v > 100)) return null;
-            return s;
+            var data = JsonUtility.FromJson<SaveData>(json);
+            if (data == null || !KnownMap(data.scene)) return null;
+            if (data.version == 2)
+            {
+                data.journey = JsonUtility.FromJson<SoloSave>(json).Upgrade();
+                data.version = 3;
+            }
+            return data.version == 3 && data.journey != null && data.journey.Valid() ? data : null;
         }
         catch (ArgumentException) { return null; }
     }
 
-    public void Write(string slot, Vector3 pos, string[] entries)
+    static bool KnownMap(string name) =>
+        name == "Tavern" || name == "Street" || name == "Wilderness" || name == "Exchange";
+
+    public static string Encode(Journey state,string map)
     {
-        version = 2;
-        scene = SceneManager.GetActiveScene().name;
-        x = pos.x;
-        y = pos.y;
-        flags = QuestState.Snapshot();
-        journal = entries;
-        stamp = DateTime.Now.ToString("MM/dd HH:mm");
-        PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
+        if (!KnownMap(map) || state == null || !state.Valid())
+            throw new ArgumentException("无法保存无效的场景或队伍");
+        return JsonUtility.ToJson(new SaveData {
+            version=3, scene=map, stamp=DateTime.Now.ToString("MM/dd HH:mm"), journey=state
+        });
+    }
+
+    public static void Write(string slot,Journey state,string map)
+    {
+        PlayerPrefs.SetString(slot,Encode(state,map));
         PlayerPrefs.Save();
     }
 
-    /// <summary>
-    /// 构造函数：从 GameManager 和角色属性中提取存档数据
-    /// </summary>
-    public SaveData(GameManager gm, CharacterAttributes attrs)
+    [Serializable]
+    sealed class SoloSave
     {
-        // 保存四维数值
-        crystals = gm.spiritCrystals;
-        prosperity = gm.prosperity;
-        ecology = gm.ecology;
-        awakening = gm.awakening;
-        guardianship = gm.guardianship;
+#pragma warning disable 0649 // 字段由 JsonUtility 按旧版本键名填充
+        public int prosperity, ecology, awakening, guardianship, crystals;
+        public int strength, dexterity, constitution, intelligence, wisdom, charisma;
+        public float x,y;
+        public string[] flags,journal;
+#pragma warning restore 0649
 
-        // 保存角色属性（如果已初始化）
-        if (attrs != null)
+        public Journey Upgrade()
         {
-            strength = attrs.strength;
-            dexterity = attrs.dexterity;
-            constitution = attrs.constitution;
-            intelligence = attrs.intelligence;
-            wisdom = attrs.wisdom;
-            charisma = attrs.charisma;
+            if (flags == null || journal == null) return null;
+            var state = Journey.Begin();
+            state.world.prosperity = prosperity;
+            state.world.ecology = ecology;
+            state.world.journal = new List<string>(journal);
+            foreach (var key in flags) state.world.quests.SetFlag(key);
+            var first = state.Active;
+            first.position = new Vector2(x,y);
+            first.crystals = crystals;
+            first.awakening = awakening;
+            first.guardianship = guardianship;
+            first.SetAttributes(new CharacterAttributes(strength,dexterity,constitution,intelligence,wisdom,charisma));
+            return state;
         }
-    }
-
-    /// <summary>
-    /// 将存档数据应用到 GameManager
-    /// 1. 恢复四维数值
-    /// 2. 重建角色属性对象（并重新计算战斗属性）
-    /// 3. 触发 UI 刷新
-    /// </summary>
-    public void ApplyTo(GameManager gm)
-    {
-        // 恢复四维数值
-        QuestState.ClearAll();
-        foreach (string flag in flags) QuestState.SetFlag(flag);
-        gm.spiritCrystals = crystals;
-        gm.prosperity = prosperity;
-        gm.ecology = ecology;
-        gm.awakening = awakening;
-        gm.guardianship = guardianship;
-
-        // 重新创建角色属性对象（会触发战斗属性重建）
-        CharacterAttributes loadedAttrs = new CharacterAttributes(
-            strength, dexterity, constitution,
-            intelligence, wisdom, charisma
-        );
-        gm.InitializeCharacterAttributes(loadedAttrs);
-
-        // 触发 UI 刷新
-        gm.RefreshUI();
     }
 }
